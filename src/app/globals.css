@@ -1,26 +1,152 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-hanken);
+  --font-heading: var(--font-bodoni);
   --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Brand tokens — backward compat */
+  --color-tiffany: var(--tiffany);
+  --color-tiffany-light: var(--tiffany-light);
+  --color-tiffany-dark: var(--tiffany-dark);
+
+  /* Editorial design tokens */
+  --color-ink: var(--ink);
+  --color-ground: var(--ground);
+  --color-cream: var(--cream);
+  --color-card-svc: var(--card-svc);
+  --color-card-img: var(--card-img);
+  --color-dark-cta: var(--dark-cta);
+  --color-cream-text: var(--cream-text);
+  --color-accent-link: var(--accent-link);
+  --color-nav-link: var(--nav-link);
+  --color-label-top: var(--label-top);
+  --color-muted-body: var(--muted-body);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  /* ── Editorial palette ── */
+  --ground:      #C2E4DF;
+  --cream:       #F5F0E6;
+  --card-svc:    #FBF7EF;
+  --card-img:    #C9E7E2;
+  --dark-cta:    #0E2B29;
+  --ink:         #14211F;
+  --muted-body:  #3F5B57;
+  --label-top:   #4A6763;
+  --nav-link:    #1C302D;
+  --accent-link: #0A6A63;
+  --cream-text:  #EAF6F4;
+  --hairline:    rgba(20, 33, 31, 0.12);
+
+  /* ── Brand (legacy compat) ── */
+  --tiffany:     #C2E4DF;
+  --tiffany-light: #E0F3F0;
+  --tiffany-dark:  #0A6A63;
+  --rose-blush:  oklch(0.88 0.055 10);
+
+  /* ── System / shadcn ── */
+  --background:          #C2E4DF;
+  --foreground:          #14211F;
+  --card:                #FBF7EF;
+  --card-foreground:     #14211F;
+  --popover:             #FBF7EF;
+  --popover-foreground:  #14211F;
+  --primary:             #14211F;
+  --primary-foreground:  #EAF6F4;
+  --secondary:           #F5F0E6;
+  --secondary-foreground: #14211F;
+  --muted:               #E0F3F0;
+  --muted-foreground:    #3F5B57;
+  --accent:              #F5F0E6;
+  --accent-foreground:   #14211F;
+  --destructive:         oklch(0.577 0.245 27.325);
+  --border:              rgba(20, 33, 31, 0.12);
+  --input:               rgba(20, 33, 31, 0.12);
+  --ring:                #0A6A63;
+  --radius:              0.75rem;
+
+  /* Sidebar */
+  --sidebar:                  #E0F3F0;
+  --sidebar-foreground:       #14211F;
+  --sidebar-primary:          #0A6A63;
+  --sidebar-primary-foreground: #EAF6F4;
+  --sidebar-accent:           #F5F0E6;
+  --sidebar-accent-foreground: #14211F;
+  --sidebar-border:           rgba(20, 33, 31, 0.12);
+  --sidebar-ring:             #0A6A63;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-hanken), system-ui, sans-serif;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-bodoni), Georgia, serif;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .font-heading {
+    font-family: var(--font-bodoni), Georgia, serif;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* ── Legacy tiffany helpers ── */
+  .bg-tiffany        { background-color: #C2E4DF; }
+  .bg-tiffany-light  { background-color: #E0F3F0; }
+  .text-tiffany      { color: #C2E4DF; }
+  .text-tiffany-dark { color: #0A6A63; }
+  .border-tiffany    { border-color: #C2E4DF; }
+  .ring-tiffany      { --tw-ring-color: #C2E4DF; }
+
+  .section-padding {
+    @apply px-4 py-16 sm:px-6 lg:px-8 lg:py-24;
+  }
+  .container-narrow {
+    @apply max-w-4xl mx-auto;
+  }
+
+  /* Legacy gradient helpers — kept for booking/services pages */
+  .gradient-tiffany {
+    background: linear-gradient(135deg, #E0F3F0 0%, #F5F0E6 100%);
+  }
+  .gradient-hero {
+    background-color: #C2E4DF;
+  }
 }
