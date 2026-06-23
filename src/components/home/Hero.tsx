@@ -47,6 +47,20 @@ export function Hero() {
           ever one client at a time.
         </p>
 
+        {/* Cheetah accent divider */}
+        <div
+          aria-hidden
+          className="mx-auto mb-8"
+          style={{
+            width: 72,
+            height: 11,
+            borderRadius: 1,
+            backgroundColor: "#d7c4a0",
+            backgroundImage:
+              "radial-gradient(5px 4px at 14% 32%,#463524 60%,transparent 62%),radial-gradient(6px 5px at 40% 66%,#463524 60%,transparent 62%),radial-gradient(5px 5px at 64% 30%,#463524 60%,transparent 62%),radial-gradient(6px 4px at 88% 64%,#463524 60%,transparent 62%)",
+          }}
+        />
+
         {/* CTAs */}
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
           <Link

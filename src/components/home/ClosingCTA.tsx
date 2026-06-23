@@ -4,10 +4,27 @@ export function ClosingCTA() {
   return (
     <section
       style={{
+        position: "relative",
+        overflow: "hidden",
         backgroundColor: "#0E2B29",
         padding: "clamp(72px,9vw,128px) clamp(20px,5vw,56px)",
       }}
     >
+      {/* Cheetah top stripe */}
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 10,
+          backgroundColor: "#d7c4a0",
+          backgroundImage:
+            "radial-gradient(6px 5px at 4% 40%,#463524 60%,transparent 62%),radial-gradient(7px 5px at 12% 64%,#463524 60%,transparent 62%),radial-gradient(5px 6px at 20% 32%,#463524 60%,transparent 62%),radial-gradient(6px 5px at 28% 68%,#463524 60%,transparent 62%),radial-gradient(7px 5px at 36% 36%,#463524 60%,transparent 62%),radial-gradient(5px 5px at 44% 64%,#463524 60%,transparent 62%),radial-gradient(6px 6px at 52% 32%,#463524 60%,transparent 62%),radial-gradient(7px 5px at 60% 66%,#463524 60%,transparent 62%),radial-gradient(5px 6px at 68% 34%,#463524 60%,transparent 62%),radial-gradient(6px 5px at 76% 68%,#463524 60%,transparent 62%),radial-gradient(7px 5px at 84% 32%,#463524 60%,transparent 62%),radial-gradient(5px 5px at 92% 64%,#463524 60%,transparent 62%)",
+          backgroundSize: "120px 100%",
+        }}
+      />
       <div
         className="text-center"
         style={{ maxWidth: 1180, margin: "0 auto" }}
