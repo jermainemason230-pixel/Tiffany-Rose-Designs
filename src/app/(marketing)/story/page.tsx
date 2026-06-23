@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Award, Heart, Leaf } from "lucide-react";
 
 const HEADSHOT_URL =
-  "https://tuejashfwwwqjebpbrbe.supabase.co/storage/v1/object/public/gallery/portfolio/1781928137027-image62.jpg";
+  "https://tuejashfwwwqjebpbrbe.supabase.co/storage/v1/object/public/gallery/portfolio/tiffany-headshot.jpeg";
 
 export const metadata: Metadata = {
   title: "My Story",
