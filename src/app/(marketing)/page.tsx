@@ -13,8 +13,7 @@ export default async function HomePage() {
     .select("*")
     .eq("active", true)
     .order("sort_order")
-    .order("created_at", { ascending: false })
-    .limit(6);
+    .limit(4);
 
   return (
     <>

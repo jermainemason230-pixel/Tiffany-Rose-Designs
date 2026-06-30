@@ -2,21 +2,11 @@ import Link from "next/link";
 import Image from "next/image";
 import type { GalleryImage } from "@/lib/types";
 
-const BASE =
-  "https://tuejashfwwwqjebpbrbe.supabase.co/storage/v1/object/public/";
-
-const FALLBACK_IMGS = [
-  BASE + "gallery/portfolio/1781988384276-image1.jpeg",
-  BASE + "gallery/portfolio/1781988384613-image2.jpeg",
-  BASE + "gallery/portfolio/1781988384881-image3.jpeg",
-  BASE + "gallery/portfolio/1781988385213-image31.jpeg",
-];
-
 const CAPTIONS = [
-  "Hand-painted color",
+  "Highlights",
   "Cut & style",
   "Full glam",
-  "Balayage",
+  "Full glam",
 ];
 
 interface Props {
@@ -24,10 +14,7 @@ interface Props {
 }
 
 export function GalleryTeaser({ images }: Props) {
-  const picks =
-    images.length >= 4
-      ? images.slice(0, 4).map((img) => img.url)
-      : FALLBACK_IMGS;
+  const picks = images.slice(0, 4).map((img) => img.url);
 
   const left = [picks[0], picks[2]];
   const right = [picks[1], picks[3]];
@@ -52,7 +39,7 @@ export function GalleryTeaser({ images }: Props) {
             className="font-heading font-medium text-[#14211F] text-balance leading-[1.06]"
             style={{ fontSize: "clamp(30px,4vw,50px)" }}
           >
-            A few looks from recent months.
+            A few looks from the chair.
           </h2>
         </div>
 

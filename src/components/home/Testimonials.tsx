@@ -1,18 +1,8 @@
 const testimonials = [
   {
     id: 1,
-    author: "Sarah M.",
-    body: "I walked in feeling like myself and walked out feeling like a goddess. Tiffany has magic hands — my balayage is exactly the lived-in blonde I'd been chasing for years.",
-  },
-  {
-    id: 2,
-    author: "Jessica T.",
-    body: "The studio is stunning and the experience felt so personal. My updo for my daughter's wedding turned out beyond my wildest dreams — every guest asked who did my hair.",
-  },
-  {
-    id: 3,
-    author: "Mia R.",
-    body: "My full glam photos are some of my favorite images of myself ever. Tiffany has such a gifted eye — for makeup and for the camera. Worth every single penny.",
+    author: "Mara G. Hutchins",
+    body: "I have been a professional make up artist for many years. I have updated my education continuously. I have done high fashion shows, weddings, and countless clients. Tiffany is one of the best I've ever seen! If I was to hire anyone to do my make up, she would be my number one choice!",
   },
 ];
 

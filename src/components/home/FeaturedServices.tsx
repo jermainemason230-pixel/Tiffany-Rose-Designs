@@ -4,14 +4,14 @@ import Image from "next/image";
 const BASE =
   "https://tuejashfwwwqjebpbrbe.supabase.co/storage/v1/object/public/";
 
-const services = [
+const services: { num: string; title: string; description: string; href: string; img: string; imgPosition?: string }[] = [
   {
     num: "01",
     title: "Precision Cuts",
     description:
       "Customized cuts tailored to your face shape, texture, and lifestyle. Every strand placed with intention.",
     href: "/services#haircuts",
-    img: BASE + "gallery/portfolio/1781988384276-image1.jpeg",
+    img: BASE + "gallery/portfolio/1781928126020-image38.jpg",
   },
   {
     num: "02",
@@ -19,7 +19,7 @@ const services = [
     description:
       "From rich root touch-ups to hand-painted balayage — color that moves, breathes, and feels effortlessly yours.",
     href: "/services#color",
-    img: BASE + "gallery/portfolio/1781988384613-image2.jpeg",
+    img: BASE + "gallery/portfolio/1781928130372-image46.jpg",
   },
   {
     num: "03",
@@ -27,7 +27,7 @@ const services = [
     description:
       "Flawless updos, braids, and full glam styling for weddings, proms, photoshoots, and every milestone in between.",
     href: "/services#styling",
-    img: BASE + "gallery/portfolio/1781988384881-image3.jpeg",
+    img: BASE + "gallery/portfolio/1781988385213-image31.jpeg",
   },
   {
     num: "04",
@@ -35,7 +35,7 @@ const services = [
     description:
       "Makeup + a private 30-minute in-studio photography session. Look stunning inside and out.",
     href: "/services#makeup",
-    img: BASE + "gallery/portfolio/1781988385213-image31.jpeg",
+    img: BASE + "gallery/portfolio/1781928115002-image10.jpg",
   },
 ];
 
@@ -94,6 +94,7 @@ export function FeaturedServices() {
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 100vw, 50vw"
+                  style={s.imgPosition ? { objectPosition: s.imgPosition } : undefined}
                 />
               </div>
 

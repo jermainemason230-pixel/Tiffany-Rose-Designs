@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 const HERO_IMG =
-  "https://tuejashfwwwqjebpbrbe.supabase.co/storage/v1/object/public/gallery/portfolio/1781988382776-image01.jpeg";
+  "https://tuejashfwwwqjebpbrbe.supabase.co/storage/v1/object/public/gallery/portfolio/1781928115345-image11.jpg";
 
 export function Hero() {
   return (
@@ -90,6 +90,7 @@ export function Hero() {
           alt="Tiffany Rose Designs studio — luxury hair and makeup in Portland, OR"
           fill
           priority
+          quality={100}
           className="object-cover"
           style={{ objectPosition: "center 30%" }}
           sizes="100vw"
