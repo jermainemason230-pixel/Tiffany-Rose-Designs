@@ -7,7 +7,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { GalleryImage } from "@/lib/types";
 
-type GalleryCategory = "all" | "hair" | "color" | "makeup" | "glam";
+type GalleryCategory = "all" | "hair" | "color" | "makeup" | "glam" | "photography";
 
 const filters: { label: string; value: GalleryCategory }[] = [
   { label: "All Work", value: "all" },
@@ -15,6 +15,7 @@ const filters: { label: string; value: GalleryCategory }[] = [
   { label: "Color", value: "color" },
   { label: "Makeup", value: "makeup" },
   { label: "Glam", value: "glam" },
+  { label: "Photography", value: "photography" },
 ];
 
 interface Props {
