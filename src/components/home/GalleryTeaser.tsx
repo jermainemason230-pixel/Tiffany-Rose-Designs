@@ -2,19 +2,27 @@ import Link from "next/link";
 import Image from "next/image";
 import type { GalleryImage } from "@/lib/types";
 
-const CAPTIONS = [
-  "Highlights",
-  "Cut & style",
-  "Full glam",
-  "Full glam",
-];
+// Derive the caption from each image's own category so labels can never
+// drift out of sync with the images when the gallery is reordered.
+const CATEGORY_LABELS: Record<GalleryImage["category"], string> = {
+  hair: "Cut & style",
+  color: "Highlights",
+  makeup: "Makeup",
+  glam: "Full glam",
+  photography: "Photography",
+};
+
+function captionFor(img: GalleryImage | undefined) {
+  if (!img) return "";
+  return CATEGORY_LABELS[img.category] ?? "Selected work";
+}
 
 interface Props {
   images: GalleryImage[];
 }
 
 export function GalleryTeaser({ images }: Props) {
-  const picks = images.slice(0, 4).map((img) => img.url);
+  const picks = images.slice(0, 4);
 
   const left = [picks[0], picks[2]];
   const right = [picks[1], picks[3]];
@@ -47,32 +55,34 @@ export function GalleryTeaser({ images }: Props) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           {/* Left column */}
           <div className="flex flex-col gap-6">
-            {left.map((src, i) => (
-              <figure key={i} className="m-0">
-                <div
-                  className="relative w-full overflow-hidden"
-                  style={{
-                    aspectRatio: i === 0 ? "4/5" : "3/4",
-                    backgroundColor: "#C9E7E2",
-                    borderRadius: 2,
-                  }}
-                >
-                  <Image
-                    src={src}
-                    alt={CAPTIONS[i * 2]}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 640px) 100vw, 50vw"
-                  />
-                </div>
-                <figcaption
-                  className="mt-3 font-heading italic text-[#3F5B57]"
-                  style={{ fontSize: 15 }}
-                >
-                  {CAPTIONS[i * 2]}
-                </figcaption>
-              </figure>
-            ))}
+            {left.map((img, i) =>
+              img ? (
+                <figure key={img.id} className="m-0">
+                  <div
+                    className="relative w-full overflow-hidden"
+                    style={{
+                      aspectRatio: i === 0 ? "4/5" : "3/4",
+                      backgroundColor: "#C9E7E2",
+                      borderRadius: 2,
+                    }}
+                  >
+                    <Image
+                      src={img.url}
+                      alt={img.alt}
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 640px) 100vw, 50vw"
+                    />
+                  </div>
+                  <figcaption
+                    className="mt-3 font-heading italic text-[#3F5B57]"
+                    style={{ fontSize: 15 }}
+                  >
+                    {captionFor(img)}
+                  </figcaption>
+                </figure>
+              ) : null,
+            )}
           </div>
 
           {/* Right column — offset downward */}
@@ -80,32 +90,34 @@ export function GalleryTeaser({ images }: Props) {
             className="flex flex-col gap-6"
             style={{ marginTop: "clamp(28px,5vw,72px)" }}
           >
-            {right.map((src, i) => (
-              <figure key={i} className="m-0">
-                <div
-                  className="relative w-full overflow-hidden"
-                  style={{
-                    aspectRatio: i === 0 ? "3/4" : "4/5",
-                    backgroundColor: "#C9E7E2",
-                    borderRadius: 2,
-                  }}
-                >
-                  <Image
-                    src={src}
-                    alt={CAPTIONS[i * 2 + 1]}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 640px) 100vw, 50vw"
-                  />
-                </div>
-                <figcaption
-                  className="mt-3 font-heading italic text-[#3F5B57]"
-                  style={{ fontSize: 15 }}
-                >
-                  {CAPTIONS[i * 2 + 1]}
-                </figcaption>
-              </figure>
-            ))}
+            {right.map((img, i) =>
+              img ? (
+                <figure key={img.id} className="m-0">
+                  <div
+                    className="relative w-full overflow-hidden"
+                    style={{
+                      aspectRatio: i === 0 ? "3/4" : "4/5",
+                      backgroundColor: "#C9E7E2",
+                      borderRadius: 2,
+                    }}
+                  >
+                    <Image
+                      src={img.url}
+                      alt={img.alt}
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 640px) 100vw, 50vw"
+                    />
+                  </div>
+                  <figcaption
+                    className="mt-3 font-heading italic text-[#3F5B57]"
+                    style={{ fontSize: 15 }}
+                  >
+                    {captionFor(img)}
+                  </figcaption>
+                </figure>
+              ) : null,
+            )}
           </div>
         </div>
 

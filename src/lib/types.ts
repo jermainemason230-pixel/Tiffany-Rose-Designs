@@ -137,7 +137,7 @@ export interface GalleryImage {
   id: string;
   url: string;
   alt: string;
-  category: "hair" | "color" | "makeup" | "glam";
+  category: "hair" | "color" | "makeup" | "glam" | "photography";
   sort_order: number;
   active: boolean;
   created_at: string;
