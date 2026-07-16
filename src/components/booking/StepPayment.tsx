@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format, parseISO } from "date-fns";
+import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +14,7 @@ import { ChevronLeft, Loader2, CreditCard, Gift, AlertTriangle } from "lucide-re
 import { toast } from "sonner";
 import type { BookingData } from "./BookingFlow";
 import { CANCELLATION_POLICY_SHORT } from "@/lib/policy-text";
+import { getStripePromise } from "@/lib/stripeClient";
 
 interface Props {
   data: BookingData;
@@ -29,12 +31,28 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-export function StepPayment({ data, onNext, onBack }: Props) {
+const CARD_ELEMENT_OPTIONS = {
+  style: {
+    base: {
+      fontSize: "14px",
+      color: "#1c1c1e",
+      fontFamily: "Arial, sans-serif",
+      "::placeholder": { color: "#9ca3af" },
+    },
+    invalid: { color: "#dc2626" },
+  },
+};
+
+function StepPaymentInner({ data, onNext, onBack }: Props) {
+  const stripe = useStripe();
+  const elements = useElements();
+
   const [payInFull, setPayInFull] = useState(data.payInFull ?? false);
   const [giftCardCode, setGiftCardCode] = useState(data.giftCardCode ?? "");
   const [giftCardAmount, setGiftCardAmount] = useState(data.giftCardAmount ?? 0);
   const [checkingGC, setCheckingGC] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [cardError, setCardError] = useState<string | null>(null);
 
   const {
     register,
@@ -44,10 +62,7 @@ export function StepPayment({ data, onNext, onBack }: Props) {
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      cardholderName: "",
-      policyAcknowledged: false,
-    },
+    defaultValues: { cardholderName: "", policyAcknowledged: false },
   });
 
   const policyAck = watch("policyAcknowledged");
@@ -85,9 +100,22 @@ export function StepPayment({ data, onNext, onBack }: Props) {
   }
 
   async function onSubmit(values: FormValues) {
+    if (!stripe || !elements) {
+      toast.error("Payment system not ready. Please refresh and try again.");
+      return;
+    }
+
+    const cardElement = elements.getElement(CardElement);
+    if (!cardElement) {
+      toast.error("Card field not found. Please refresh and try again.");
+      return;
+    }
+
     setSubmitting(true);
+    setCardError(null);
+
     try {
-      // 1. Create booking + Stripe PaymentIntent
+      // 1. Create booking + PaymentIntent on the server
       const res = await fetch("/api/booking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -108,14 +136,35 @@ export function StepPayment({ data, onNext, onBack }: Props) {
       });
 
       const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Booking failed. Please try again.");
 
-      if (!res.ok) {
-        throw new Error(json.error ?? "Booking failed. Please try again.");
+      // 2. Confirm the card with Stripe client-side
+      if (json.clientSecret) {
+        const { error: stripeError, paymentIntent } = await stripe.confirmCardPayment(
+          json.clientSecret,
+          {
+            payment_method: {
+              card: cardElement,
+              billing_details: { name: values.cardholderName },
+            },
+          }
+        );
+
+        if (stripeError) {
+          setCardError(stripeError.message ?? "Card declined. Please try a different card.");
+          toast.error(stripeError.message ?? "Card declined");
+          return;
+        }
+
+        // 3. Save payment method ID so admin can charge no-show fees later
+        if (paymentIntent?.payment_method && typeof paymentIntent.payment_method === "string") {
+          await fetch(`/api/booking/${json.bookingId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ stripe_payment_method_id: paymentIntent.payment_method }),
+          });
+        }
       }
-
-      // 2. If there's a client secret for Stripe (afterGC > 0), we'd handle
-      //    card confirmation here via Stripe.js. For now, we advance to confirm.
-      //    In a real deploy, integrate @stripe/stripe-js confirmCardPayment here.
 
       onNext({
         bookingId: json.bookingId,
@@ -226,7 +275,7 @@ export function StepPayment({ data, onNext, onBack }: Props) {
           </div>
         </div>
 
-        {/* Card details (placeholder — Stripe Elements goes here) */}
+        {/* Cardholder name */}
         <div>
           <Label htmlFor="cardholderName" className="flex items-center gap-1.5 mb-1.5">
             <CreditCard className="w-4 h-4 text-tiffany" />
@@ -242,14 +291,21 @@ export function StepPayment({ data, onNext, onBack }: Props) {
           )}
         </div>
 
-        {/* Stripe Elements mount point */}
-        <div
-          id="stripe-card-element"
-          className="p-3 border border-border rounded-lg min-h-[42px] bg-white text-sm text-muted-foreground flex items-center"
-        >
-          <span className="text-xs">
-            Card field — Stripe Elements will mount here in production
-          </span>
+        {/* Stripe CardElement */}
+        <div>
+          <Label className="flex items-center gap-1.5 mb-1.5">
+            <CreditCard className="w-4 h-4 text-tiffany" />
+            Card Details *
+          </Label>
+          <div className="p-3 border border-border rounded-lg bg-white focus-within:ring-2 focus-within:ring-tiffany/30 focus-within:border-tiffany transition-all">
+            <CardElement
+              options={CARD_ELEMENT_OPTIONS}
+              onChange={(e) => setCardError(e.error?.message ?? null)}
+            />
+          </div>
+          {cardError && (
+            <p className="text-destructive text-xs mt-1">{cardError}</p>
+          )}
         </div>
 
         {/* Policy */}
@@ -293,7 +349,7 @@ export function StepPayment({ data, onNext, onBack }: Props) {
           </Button>
           <Button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || !stripe}
             className="flex-1 bg-tiffany hover:bg-tiffany-dark text-foreground font-semibold rounded-full"
             size="lg"
           >
@@ -309,5 +365,13 @@ export function StepPayment({ data, onNext, onBack }: Props) {
         </div>
       </form>
     </div>
+  );
+}
+
+export function StepPayment(props: Props) {
+  return (
+    <Elements stripe={getStripePromise()}>
+      <StepPaymentInner {...props} />
+    </Elements>
   );
 }
