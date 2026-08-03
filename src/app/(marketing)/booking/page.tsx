@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { BookingFlow } from "@/components/booking/BookingFlow";
+import { createClient } from "@/lib/supabase/server";
+import type { Service } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Book an Appointment",
@@ -7,7 +9,29 @@ export const metadata: Metadata = {
     "Book your hair, makeup, or glam appointment at Tiffany Rose Designs in Portland, OR. Secure online booking with 10% deposit.",
 };
 
-export default function BookingPage() {
+// Services are booked by database id, so the picker must be fed from the
+// database (the static list in lib/services-data.ts has no ids) and must
+// reflect what the admin has activated.
+export const dynamic = "force-dynamic";
+
+async function getServices(): Promise<Service[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("services")
+    .select("*")
+    .eq("active", true)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("Failed to load services for booking:", error);
+    return [];
+  }
+  return (data ?? []) as Service[];
+}
+
+export default async function BookingPage() {
+  const services = await getServices();
+
   return (
     <div className="pt-20">
       <section className="gradient-hero section-padding pb-8">
@@ -28,7 +52,7 @@ export default function BookingPage() {
 
       <section className="section-padding pt-8">
         <div className="max-w-2xl mx-auto">
-          <BookingFlow />
+          <BookingFlow services={services} />
         </div>
       </section>
     </div>

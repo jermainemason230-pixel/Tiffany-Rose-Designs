@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { format, parseISO } from "date-fns";
 import { CheckCircle, Calendar, Mail, Clock } from "lucide-react";
+import { formatCalendarDate, formatStudioTime } from "@/lib/timezone";
 import { Button } from "@/components/ui/button";
 import type { BookingData } from "./BookingFlow";
 
@@ -32,10 +32,14 @@ export function BookingConfirmation({ data }: Props) {
             <p className="text-xs text-muted-foreground">Date & Time</p>
             <p className="font-medium text-sm">
               {data.date
-                ? format(parseISO(data.date), "EEEE, MMMM d, yyyy")
+                ? formatCalendarDate(data.date, {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })
                 : "—"}{" "}
-              at{" "}
-              {data.timeSlot ? format(parseISO(data.timeSlot), "h:mm a") : "—"}
+              at {data.timeSlot ? formatStudioTime(data.timeSlot) : "—"}
             </p>
           </div>
         </div>

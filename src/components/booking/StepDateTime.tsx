@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { format, parseISO, addDays } from "date-fns";
 import { cn } from "@/lib/utils";
+import { formatCalendarDate, studioTimeZoneAbbrev } from "@/lib/timezone";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, ChevronLeft, Loader2 } from "lucide-react";
 import type { TimeSlot } from "@/lib/types";
@@ -67,7 +67,6 @@ export function StepDateTime({ data, onNext, onBack }: Props) {
 
   function handleNext() {
     if (!selectedDate || !selectedSlot) return;
-    const slot = slots.find((s) => s.start === selectedSlot);
     onNext({
       date: selectedDate,
       timeSlot: selectedSlot,
@@ -107,31 +106,28 @@ export function StepDateTime({ data, onNext, onBack }: Props) {
           </p>
         ) : (
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-            {availableDates.map((d) => {
-              const parsed = parseISO(d);
-              return (
-                <button
-                  key={d}
-                  onClick={() => setSelectedDate(d)}
-                  className={cn(
-                    "p-2 rounded-xl border text-center transition-all",
-                    selectedDate === d
-                      ? "border-tiffany bg-tiffany/10 shadow-sm"
-                      : "border-border hover:border-tiffany/50"
-                  )}
-                >
-                  <p className="text-xs text-muted-foreground">
-                    {format(parsed, "EEE")}
-                  </p>
-                  <p className="font-bold text-base leading-none mt-0.5">
-                    {format(parsed, "d")}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {format(parsed, "MMM")}
-                  </p>
-                </button>
-              );
-            })}
+            {availableDates.map((d) => (
+              <button
+                key={d}
+                onClick={() => setSelectedDate(d)}
+                className={cn(
+                  "p-2 rounded-xl border text-center transition-all",
+                  selectedDate === d
+                    ? "border-tiffany bg-tiffany/10 shadow-sm"
+                    : "border-border hover:border-tiffany/50"
+                )}
+              >
+                <p className="text-xs text-muted-foreground">
+                  {formatCalendarDate(d, { weekday: "short" })}
+                </p>
+                <p className="font-bold text-base leading-none mt-0.5">
+                  {formatCalendarDate(d, { day: "numeric" })}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {formatCalendarDate(d, { month: "short" })}
+                </p>
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -140,8 +136,16 @@ export function StepDateTime({ data, onNext, onBack }: Props) {
       {selectedDate && (
         <div className="mb-8">
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-            Available Times for {format(parseISO(selectedDate), "EEEE, MMMM d")}
+            Available Times for{" "}
+            {formatCalendarDate(selectedDate, {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+            })}
           </h3>
+          <p className="text-xs text-muted-foreground -mt-2 mb-3">
+            All times are studio local time ({studioTimeZoneAbbrev()}).
+          </p>
 
           {loadingSlots ? (
             <div className="flex items-center justify-center py-8">

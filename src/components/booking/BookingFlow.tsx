@@ -36,7 +36,11 @@ const STEPS: { key: BookingStep; label: string }[] = [
   { key: "payment", label: "Payment" },
 ];
 
-function BookingFlowInner() {
+interface BookingFlowProps {
+  services: Service[];
+}
+
+function BookingFlowInner({ services }: BookingFlowProps) {
   const searchParams = useSearchParams();
   const [step, setStep] = useState<BookingStep>("service");
   const [data, setData] = useState<Partial<BookingData>>({
@@ -110,6 +114,7 @@ function BookingFlowInner() {
       {/* Step content */}
       {step === "service" && (
         <StepService
+          services={services}
           data={data}
           onNext={(updates) => {
             update(updates);
@@ -151,10 +156,10 @@ function BookingFlowInner() {
   );
 }
 
-export function BookingFlow() {
+export function BookingFlow({ services }: BookingFlowProps) {
   return (
     <Suspense fallback={<div className="py-16 text-center text-muted-foreground">Loading booking…</div>}>
-      <BookingFlowInner />
+      <BookingFlowInner services={services} />
     </Suspense>
   );
 }

@@ -8,12 +8,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Clock, ChevronRight } from "lucide-react";
 import type { Service } from "@/lib/types";
-import { SERVICES, CATEGORY_LABELS, CATEGORY_ORDER } from "@/lib/services-data";
+import { CATEGORY_LABELS, CATEGORY_ORDER } from "@/lib/services-data";
 import type { BookingData } from "./BookingFlow";
 
 const HAIR_CATEGORIES = ["haircuts", "color", "styling"];
 
 interface Props {
+  services: Service[];
   data: Partial<BookingData>;
   onNext: (updates: Partial<BookingData>) => void;
 }
@@ -25,29 +26,24 @@ function formatDuration(min: number) {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
-// Cast seed data to Service[] for type compatibility
-const ALL_SERVICES = SERVICES as unknown as (Service & { category: string })[];
-
-export function StepService({ data, onNext }: Props) {
+export function StepService({ services, data, onNext }: Props) {
   const searchParams = useSearchParams();
   const [selectedId, setSelectedId] = useState<string>(data.serviceId ?? "");
   const [withAddon, setWithAddon] = useState(data.addonIds?.length ? true : false);
 
-  const addon = ALL_SERVICES.find((s) => s.is_addon);
-  const bookableServices = ALL_SERVICES.filter((s) => !s.is_addon);
+  const addon = services.find((s) => s.is_addon);
+  const bookableServices = services.filter((s) => !s.is_addon);
 
   // Pre-select by name from URL
   useEffect(() => {
     const name = searchParams.get("service");
     if (name && !selectedId) {
       const svc = bookableServices.find((s) => s.name === decodeURIComponent(name));
-      if (svc) setSelectedId(svc.id ?? svc.name);
+      if (svc) setSelectedId(svc.id);
     }
   }, [searchParams]);
 
-  const selectedService = bookableServices.find(
-    (s) => (s.id ?? s.name) === selectedId
-  );
+  const selectedService = bookableServices.find((s) => s.id === selectedId);
 
   const isHairService = selectedService
     ? HAIR_CATEGORIES.includes(selectedService.category)
@@ -57,11 +53,29 @@ export function StepService({ data, onNext }: Props) {
     if (!selectedService) return;
     const addonList = withAddon && isHairService && addon ? [addon] : [];
     onNext({
-      serviceId: selectedService.id ?? selectedService.name,
-      service: selectedService as unknown as Service,
-      addonIds: addonList.map((a) => a.id ?? a.name),
-      addons: addonList as unknown as Service[],
+      serviceId: selectedService.id,
+      service: selectedService,
+      addonIds: addonList.map((a) => a.id),
+      addons: addonList,
     });
+  }
+
+  if (bookableServices.length === 0) {
+    return (
+      <div>
+        <h2 className="font-heading text-2xl font-bold mb-4">
+          Choose Your Service
+        </h2>
+        <p className="text-muted-foreground text-sm">
+          Our service menu is temporarily unavailable. Please refresh the page, or
+          call{" "}
+          <a href="tel:+19717779944" className="text-tiffany-dark underline underline-offset-2">
+            (971) 777-9944
+          </a>{" "}
+          to book directly.
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -81,12 +95,11 @@ export function StepService({ data, onNext }: Props) {
               </h3>
               <div className="grid grid-cols-1 gap-2">
                 {catServices.map((svc) => {
-                  const id = svc.id ?? svc.name;
-                  const isSelected = selectedId === id;
+                  const isSelected = selectedId === svc.id;
                   return (
                     <button
-                      key={id}
-                      onClick={() => setSelectedId(id)}
+                      key={svc.id}
+                      onClick={() => setSelectedId(svc.id)}
                       className={cn(
                         "w-full flex items-center justify-between p-4 rounded-xl border text-left transition-all",
                         isSelected

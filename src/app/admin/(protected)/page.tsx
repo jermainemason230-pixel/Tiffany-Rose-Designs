@@ -2,10 +2,20 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { Calendar, Clock, CheckCircle, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { format, parseISO, isToday, isTomorrow } from "date-fns";
+import {
+  formatStudio,
+  formatStudioTime,
+  studioDateString,
+  studioDayBoundsUtc,
+  addCalendarDays,
+} from "@/lib/timezone";
 
 export default async function AdminDashboardPage() {
   const supabase = await createClient();
+
+  // "Today" means today in the studio's timezone, not the server's UTC day.
+  const todayStr = studioDateString();
+  const todayBounds = studioDayBoundsUtc(todayStr);
 
   const [pendingRes, todayRes, upcomingRes] = await Promise.all([
     supabase
@@ -17,8 +27,8 @@ export default async function AdminDashboardPage() {
     supabase
       .from("bookings")
       .select("id, client_name, start_at, status, services(name)")
-      .gte("start_at", new Date().toISOString().slice(0, 10) + "T00:00:00")
-      .lte("start_at", new Date().toISOString().slice(0, 10) + "T23:59:59")
+      .gte("start_at", todayBounds.start.toISOString())
+      .lt("start_at", todayBounds.end.toISOString())
       .in("status", ["approved", "pending"])
       .order("start_at"),
     supabase
@@ -35,10 +45,10 @@ export default async function AdminDashboardPage() {
   const upcoming = upcomingRes.data ?? [];
 
   function dateLabel(dateStr: string) {
-    const d = parseISO(dateStr);
-    if (isToday(d)) return "Today";
-    if (isTomorrow(d)) return "Tomorrow";
-    return format(d, "EEE, MMM d");
+    const day = studioDateString(new Date(dateStr));
+    if (day === todayStr) return "Today";
+    if (day === addCalendarDays(todayStr, 1)) return "Tomorrow";
+    return formatStudio(dateStr, { weekday: "short", month: "short", day: "numeric" });
   }
 
   return (
@@ -89,7 +99,7 @@ export default async function AdminDashboardPage() {
                   <div className="text-right">
                     <p className="text-sm font-medium">{dateLabel(b.start_at)}</p>
                     <p className="text-xs text-muted-foreground">
-                      {format(parseISO(b.start_at), "h:mm a")}
+                      {formatStudioTime(b.start_at)}
                     </p>
                   </div>
                 </Link>
@@ -128,7 +138,7 @@ export default async function AdminDashboardPage() {
                     </p>
                   </div>
                   <p className="text-sm font-medium">
-                    {format(parseISO(b.start_at), "h:mm a")}
+                    {formatStudioTime(b.start_at)}
                   </p>
                 </div>
               ))}
@@ -163,7 +173,7 @@ export default async function AdminDashboardPage() {
                   <p className="font-medium text-sm">{b.client_name}</p>
                   <p className="text-xs text-muted-foreground">{b.services?.name}</p>
                   <p className="text-xs font-medium text-tiffany-dark mt-1">
-                    {dateLabel(b.start_at)} · {format(parseISO(b.start_at), "h:mm a")}
+                    {dateLabel(b.start_at)} · {formatStudioTime(b.start_at)}
                   </p>
                 </Link>
               ))}

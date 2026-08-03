@@ -4,12 +4,13 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { stripe, toCents } from "@/lib/stripe";
 import { resend, FROM_EMAIL, OWNER_EMAIL, STUDIO_NAME, brandedEmailWrapper } from "@/lib/resend";
 import { addMinutes, parseISO } from "date-fns";
+import { formatStudioDateLong, formatStudioTime, studioDateString } from "@/lib/timezone";
 
 const schema = z.object({
-  serviceId: z.string(),
-  addonIds: z.array(z.string()).optional().default([]),
+  serviceId: z.uuid("Please select a service"),
+  addonIds: z.array(z.uuid()).optional().default([]),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  timeSlot: z.string(),
+  timeSlot: z.iso.datetime(),
   clientName: z.string().min(2),
   clientEmail: z.string().email(),
   clientPhone: z.string().min(6),
@@ -32,7 +33,15 @@ export async function POST(req: NextRequest) {
       .select("*")
       .in("id", [data.serviceId, ...data.addonIds]);
 
-    if (svcErr || !services?.length) {
+    if (svcErr) {
+      console.error("Service lookup failed:", svcErr);
+      return NextResponse.json(
+        { error: "We couldn't load that service. Please refresh and try again." },
+        { status: 500 }
+      );
+    }
+
+    if (!services?.length) {
       return NextResponse.json({ error: "Service not found" }, { status: 400 });
     }
 
@@ -50,14 +59,18 @@ export async function POST(req: NextRequest) {
 
     const startAt = parseISO(data.timeSlot);
     const endAt = addMinutes(startAt, totalDuration);
+    // Derive the calendar date from the chosen instant in studio time rather
+    // than trusting the client's copy of it.
+    const appointmentDate = studioDateString(startAt);
 
-    // Check for slot conflicts
+    // Check for slot conflicts. Strict inequalities so a booking that ends
+    // exactly when this one starts isn't treated as an overlap.
     const { data: conflicts } = await supabase
       .from("bookings")
       .select("id")
       .in("status", ["pending", "approved"])
-      .lte("start_at", endAt.toISOString())
-      .gte("end_at", startAt.toISOString())
+      .lt("start_at", endAt.toISOString())
+      .gt("end_at", startAt.toISOString())
       .limit(1);
 
     if (conflicts && conflicts.length > 0) {
@@ -96,7 +109,7 @@ export async function POST(req: NextRequest) {
         metadata: {
           service_name: service.name,
           client_email: data.clientEmail,
-          appointment_date: data.date,
+          appointment_date: appointmentDate,
         },
       });
     }
@@ -148,7 +161,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Send emails
+    // Send emails — always render the appointment in studio (Portland) time,
+    // never in the server's UTC clock.
+    const appointmentLabel = `${formatStudioDateLong(startAt)} at ${formatStudioTime(startAt)}`;
+
     const clientEmailHtml = brandedEmailWrapper(`
       <h2 style="font-family:Georgia,serif;font-size:22px;margin:0 0 16px;color:#1c1c1e;">
         Booking Request Received! 🌸
@@ -159,7 +175,7 @@ export async function POST(req: NextRequest) {
       </p>
       <table style="width:100%;background:#f0fbfa;border-radius:10px;padding:20px;margin:20px 0;border-collapse:collapse;">
         <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Service</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">${service.name}</td></tr>
-        <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Date & Time</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">${data.date} at ${startAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</td></tr>
+        <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Date & Time</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">${appointmentLabel}</td></tr>
         <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Deposit</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">$${depositAmt.toFixed(2)} (authorized)</td></tr>
       </table>
       <p style="font-family:Arial,sans-serif;font-size:14px;color:#666;line-height:1.6;">
@@ -179,7 +195,7 @@ export async function POST(req: NextRequest) {
         <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Email</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;text-align:right;">${data.clientEmail}</td></tr>
         <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Phone</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;text-align:right;">${data.clientPhone}</td></tr>
         <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Service</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">${service.name}</td></tr>
-        <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Date & Time</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">${data.date} at ${startAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</td></tr>
+        <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Date & Time</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">${appointmentLabel}</td></tr>
         <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Total</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">$${serviceTotal.toFixed(2)}</td></tr>
         ${data.notes ? `<tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;vertical-align:top;">Notes</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;text-align:right;">${data.notes}</td></tr>` : ""}
       </table>
@@ -200,7 +216,7 @@ export async function POST(req: NextRequest) {
       resend.emails.send({
         from: FROM_EMAIL,
         to: OWNER_EMAIL,
-        subject: `New Booking Request: ${data.clientName} — ${service.name} (${data.date})`,
+        subject: `New Booking Request: ${data.clientName} — ${service.name} (${appointmentDate})`,
         html: ownerEmailHtml,
       }),
     ]);

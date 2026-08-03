@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
 import { resend, FROM_EMAIL, brandedEmailWrapper } from "@/lib/resend";
-import { format, parseISO } from "date-fns";
+import { formatStudioDateTime, formatStudioDateShort } from "@/lib/timezone";
 
 export async function POST(
   _req: NextRequest,
@@ -58,7 +58,7 @@ export async function POST(
       </p>
       <table style="width:100%;background:#f0fbfa;border-radius:10px;padding:20px;margin:20px 0;border-collapse:collapse;">
         <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Service</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">${booking.services?.name ?? "Service"}</td></tr>
-        <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Date & Time</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">${format(parseISO(booking.start_at), "EEEE, MMMM d, yyyy 'at' h:mm a")}</td></tr>
+        <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Date & Time</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">${formatStudioDateTime(booking.start_at as string)}</td></tr>
         <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Location</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;text-align:right;">7935 E Burnside St, Portland, OR</td></tr>
         <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#666;">Deposit Charged</td><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;font-weight:600;text-align:right;">$${booking.deposit_amount?.toFixed(2)}</td></tr>
       </table>
@@ -73,7 +73,7 @@ export async function POST(
     await resend.emails.send({
       from: FROM_EMAIL,
       to: booking.client_email,
-      subject: `Appointment Confirmed — ${format(parseISO(booking.start_at), "MMM d")} · Tiffany Rose Designs`,
+      subject: `Appointment Confirmed — ${formatStudioDateShort(booking.start_at as string)} · Tiffany Rose Designs`,
       html: confirmHtml,
     });
 

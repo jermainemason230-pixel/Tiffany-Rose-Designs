@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { format, parseISO } from "date-fns";
+import { formatStudio, formatStudioTime } from "@/lib/timezone";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -168,10 +168,10 @@ export function BookingsTable({ initialBookings }: Props) {
                     </td>
                     <td className="px-4 py-3">
                       <p className="font-medium">
-                        {format(parseISO(b.start_at), "MMM d, yyyy")}
+                        {formatStudio(b.start_at, { month: "short", day: "numeric", year: "numeric" })}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {format(parseISO(b.start_at), "h:mm a")}
+                        {formatStudioTime(b.start_at)}
                       </p>
                     </td>
                     <td className="px-4 py-3">

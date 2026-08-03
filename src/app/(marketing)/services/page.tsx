@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Clock, DollarSign, Info } from "lucide-react";
 import { SERVICES, CATEGORY_LABELS, CATEGORY_ORDER } from "@/lib/services-data";
 import { cn } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/server";
+import type { Service } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Services",
@@ -18,16 +20,49 @@ function formatDuration(min: number) {
   return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
 }
 
-export default function ServicesPage() {
-  const grouped = CATEGORY_ORDER.reduce<Record<string, typeof SERVICES[number][]>>(
+// The menu must match what can actually be booked, so it comes from the same
+// table the booking flow reads. The static list is only a fallback for when
+// the database is unreachable.
+export const dynamic = "force-dynamic";
+
+type MenuService = Pick<
+  Service,
+  | "name"
+  | "description"
+  | "category"
+  | "duration_min"
+  | "price_base"
+  | "price_is_starting"
+  | "is_addon"
+>;
+
+async function getServices(): Promise<MenuService[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("services")
+    .select("*")
+    .eq("active", true)
+    .order("created_at", { ascending: true });
+
+  if (error || !data?.length) {
+    if (error) console.error("Failed to load services menu:", error);
+    return SERVICES as unknown as MenuService[];
+  }
+  return data as MenuService[];
+}
+
+export default async function ServicesPage() {
+  const services = await getServices();
+
+  const grouped = CATEGORY_ORDER.reduce<Record<string, MenuService[]>>(
     (acc, cat) => {
-      acc[cat] = SERVICES.filter((s) => s.category === cat && !s.is_addon) as any;
+      acc[cat] = services.filter((s) => s.category === cat && !s.is_addon);
       return acc;
     },
     {}
   );
 
-  const addon = SERVICES.find((s) => s.is_addon);
+  const addon = services.find((s) => s.is_addon);
 
   return (
     <div className="pt-20">

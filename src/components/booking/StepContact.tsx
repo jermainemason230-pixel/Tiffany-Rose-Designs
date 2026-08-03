@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import type { BookingData } from "./BookingFlow";
-import { format, parseISO } from "date-fns";
+import { formatCalendarDate, formatStudioTime } from "@/lib/timezone";
 
 const schema = z.object({
   clientName: z.string().min(2, "Please enter your full name"),
@@ -68,8 +68,8 @@ export function StepContact({ data, onNext, onBack }: Props) {
           <div className="flex justify-between">
             <span className="text-muted-foreground">Date & Time</span>
             <span className="font-medium">
-              {format(parseISO(data.date), "EEE, MMM d")} at{" "}
-              {format(parseISO(data.timeSlot), "h:mm a")}
+              {formatCalendarDate(data.date!, { weekday: "short", month: "short", day: "numeric" })} at{" "}
+              {formatStudioTime(data.timeSlot!)}
             </span>
           </div>
         </div>

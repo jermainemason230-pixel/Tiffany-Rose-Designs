@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { format, parseISO } from "date-fns";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +14,7 @@ import { toast } from "sonner";
 import type { BookingData } from "./BookingFlow";
 import { CANCELLATION_POLICY_SHORT } from "@/lib/policy-text";
 import { getStripePromise } from "@/lib/stripeClient";
+import { formatCalendarDate, formatStudioTime } from "@/lib/timezone";
 
 interface Props {
   data: BookingData;
@@ -203,8 +203,8 @@ function StepPaymentInner({ data, onNext, onBack }: Props) {
           <div className="flex justify-between text-muted-foreground pt-2 border-t border-border">
             <span>Appointment</span>
             <span>
-              {format(parseISO(data.date), "MMM d")} at{" "}
-              {format(parseISO(data.timeSlot), "h:mm a")}
+              {formatCalendarDate(data.date, { month: "short", day: "numeric" })} at{" "}
+              {formatStudioTime(data.timeSlot)}
             </span>
           </div>
         )}

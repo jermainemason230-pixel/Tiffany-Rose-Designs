@@ -1,26 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { generateSlots } from "@/lib/availability";
+import { studioDayBoundsUtc } from "@/lib/timezone";
 
 export async function GET(req: NextRequest) {
   const date = req.nextUrl.searchParams.get("date");
   const duration = Number(req.nextUrl.searchParams.get("duration"));
 
-  if (!date || !duration) {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !duration) {
     return NextResponse.json({ error: "Missing date or duration" }, { status: 400 });
   }
 
   try {
     const supabase = await createClient();
 
+    // Day boundaries as absolute instants in the studio timezone — a Portland
+    // day is 07:00Z–07:00Z, not 00:00Z–00:00Z.
+    const { start: dayStart, end: dayEnd } = studioDayBoundsUtc(date);
+
     const [templateRes, overridesRes, bookingsRes, settingsRes] = await Promise.all([
       supabase.from("availability_template").select("*").eq("active", true),
       supabase.from("availability_overrides").select("*").eq("date", date),
+      // Any booking that *overlaps* the day, including one that started the
+      // day before and runs into it.
       supabase
         .from("bookings")
         .select("start_at, end_at, status")
-        .gte("start_at", `${date}T00:00:00`)
-        .lte("start_at", `${date}T23:59:59`)
+        .lt("start_at", dayEnd.toISOString())
+        .gt("end_at", dayStart.toISOString())
         .in("status", ["pending", "approved"]),
       supabase
         .from("settings")
