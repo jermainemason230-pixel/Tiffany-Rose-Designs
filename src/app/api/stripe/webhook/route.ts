@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createServiceClient } from "@/lib/supabase/server";
-import { resend, FROM_EMAIL, brandedEmailWrapper } from "@/lib/resend";
+import { sendEmail, FROM_EMAIL, brandedEmailWrapper } from "@/lib/email";
 import Stripe from "stripe";
 
 // Raw body needed for Stripe signature verification
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
               .eq("code", gc.code);
 
             // Email gift card to recipient
-            await resend.emails.send({
+            await sendEmail({
               from: FROM_EMAIL,
               to: gc.recipient_email,
               subject: `You received a $${gc.initial_balance} Gift Card — Tiffany Rose Designs 🌸`,
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
                   </a>
                 </p>
               `),
-            });
+            }, "gift-card-delivery");
           }
         }
       }

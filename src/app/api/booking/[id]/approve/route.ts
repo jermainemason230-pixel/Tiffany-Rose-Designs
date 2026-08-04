@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
-import { resend, FROM_EMAIL, brandedEmailWrapper } from "@/lib/resend";
+import { sendEmail, FROM_EMAIL, brandedEmailWrapper } from "@/lib/email";
 import { formatStudioDateTime, formatStudioDateShort } from "@/lib/timezone";
 
 export async function POST(
@@ -70,14 +70,19 @@ export async function POST(
       </p>
     `);
 
-    await resend.emails.send({
-      from: FROM_EMAIL,
-      to: booking.client_email,
-      subject: `Appointment Confirmed — ${formatStudioDateShort(booking.start_at as string)} · Tiffany Rose Designs`,
-      html: confirmHtml,
-    });
+    // Approval + capture already succeeded; report the email outcome so the
+    // admin knows whether to follow up by phone.
+    const clientNotified = await sendEmail(
+      {
+        from: FROM_EMAIL,
+        to: booking.client_email,
+        subject: `Appointment Confirmed — ${formatStudioDateShort(booking.start_at as string)} · Tiffany Rose Designs`,
+        html: confirmHtml,
+      },
+      "booking-approved"
+    );
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, clientNotified });
   } catch (err) {
     console.error("Approve error:", err);
     return NextResponse.json({ error: "Failed to approve booking" }, { status: 500 });

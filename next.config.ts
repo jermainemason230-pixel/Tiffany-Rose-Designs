@@ -8,7 +8,8 @@ const nextConfig: NextConfig = {
     ],
   },
   // Stripe webhook route must not have body parsing
-  serverExternalPackages: ["googleapis"],
+  // nodemailer relies on Node's net/tls and must not be bundled
+  serverExternalPackages: ["googleapis", "nodemailer"],
 };
 
 export default nextConfig;

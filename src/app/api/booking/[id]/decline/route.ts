@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
-import { resend, FROM_EMAIL, brandedEmailWrapper } from "@/lib/resend";
+import { sendEmail, FROM_EMAIL, brandedEmailWrapper } from "@/lib/email";
 
 export async function POST(
   _req: NextRequest,
@@ -59,14 +59,17 @@ export async function POST(
       </p>
     `);
 
-    await resend.emails.send({
-      from: FROM_EMAIL,
-      to: booking.client_email,
-      subject: `Booking Update — Tiffany Rose Designs`,
-      html: declineHtml,
-    });
+    const clientNotified = await sendEmail(
+      {
+        from: FROM_EMAIL,
+        to: booking.client_email,
+        subject: `Booking Update — Tiffany Rose Designs`,
+        html: declineHtml,
+      },
+      "booking-declined"
+    );
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, clientNotified });
   } catch (err) {
     console.error("Decline error:", err);
     return NextResponse.json({ error: "Failed to decline booking" }, { status: 500 });

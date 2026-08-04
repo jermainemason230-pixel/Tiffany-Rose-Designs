@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { stripe, toCents } from "@/lib/stripe";
-import { resend, FROM_EMAIL, OWNER_EMAIL, STUDIO_NAME, brandedEmailWrapper } from "@/lib/resend";
+import { sendEmail, FROM_EMAIL, OWNER_EMAIL, STUDIO_NAME, brandedEmailWrapper } from "@/lib/email";
 import { addMinutes, parseISO } from "date-fns";
 import { formatStudioDateLong, formatStudioTime, studioDateString } from "@/lib/timezone";
 
@@ -206,24 +206,44 @@ export async function POST(req: NextRequest) {
       </p>
     `);
 
-    await Promise.allSettled([
-      resend.emails.send({
-        from: FROM_EMAIL,
-        to: data.clientEmail,
-        subject: `Booking Request Received — ${service.name} · Tiffany Rose Designs`,
-        html: clientEmailHtml,
-      }),
-      resend.emails.send({
-        from: FROM_EMAIL,
-        to: OWNER_EMAIL,
-        subject: `New Booking Request: ${data.clientName} — ${service.name} (${appointmentDate})`,
-        html: ownerEmailHtml,
-      }),
+    // The booking row and card authorization already exist, so a failed
+    // notification must not fail the request — but it must never pass silently.
+    const [clientNotified, ownerNotified] = await Promise.all([
+      sendEmail(
+        {
+          from: FROM_EMAIL,
+          to: data.clientEmail,
+          subject: `Booking Request Received — ${service.name} · ${STUDIO_NAME}`,
+          html: clientEmailHtml,
+        },
+        "booking-client-confirmation"
+      ),
+      sendEmail(
+        {
+          from: FROM_EMAIL,
+          to: OWNER_EMAIL,
+          replyTo: data.clientEmail,
+          subject: `New Booking Request: ${data.clientName} — ${service.name} (${appointmentDate})`,
+          html: ownerEmailHtml,
+        },
+        "booking-owner-alert"
+      ),
     ]);
+
+    if (!ownerNotified) {
+      // Loud on purpose: nobody at the studio knows this booking exists.
+      console.error(
+        `[booking:${booking.id}] OWNER WAS NOT NOTIFIED of a new booking from ` +
+          `${data.clientName} <${data.clientEmail}> (${data.clientPhone}) for ` +
+          `${appointmentLabel}. Check Gmail SMTP delivery to ${OWNER_EMAIL}.`
+      );
+    }
 
     return NextResponse.json({
       bookingId: booking.id,
       clientSecret: paymentIntent?.client_secret ?? null,
+      clientNotified,
+      ownerNotified,
     });
   } catch (err) {
     console.error("Booking error:", err);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { resend, FROM_EMAIL, OWNER_EMAIL, brandedEmailWrapper } from "@/lib/resend";
+import { sendEmail, FROM_EMAIL, OWNER_EMAIL, brandedEmailWrapper } from "@/lib/email";
 
 const schema = z.object({
   name: z.string().min(2),
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   try {
     const data = schema.parse(await req.json());
 
-    await resend.emails.send({
+    const delivered = await sendEmail({
       from: FROM_EMAIL,
       to: OWNER_EMAIL,
       replyTo: data.email,
@@ -31,7 +31,15 @@ export async function POST(req: NextRequest) {
           <p style="font-family:Arial,sans-serif;font-size:14px;color:#1c1c1e;line-height:1.7;margin:0;white-space:pre-wrap;">${data.message}</p>
         </div>
       `),
-    });
+    }, "contact-form");
+
+    // Don't tell the sender their message went through when it didn't.
+    if (!delivered) {
+      return NextResponse.json(
+        { error: "We couldn't send your message right now. Please call (971) 777-9944." },
+        { status: 502 }
+      );
+    }
 
     return NextResponse.json({ success: true });
   } catch (err) {
