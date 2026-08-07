@@ -33,6 +33,7 @@ type MenuService = Pick<
   | "duration_min"
   | "price_base"
   | "price_is_starting"
+  | "deposit_pct"
   | "is_addon"
 >;
 
@@ -62,7 +63,7 @@ export default async function ServicesPage() {
     {}
   );
 
-  const addon = services.find((s) => s.is_addon);
+  const addons = services.filter((s) => s.is_addon);
 
   return (
     <div className="pt-20">
@@ -137,7 +138,9 @@ export default async function ServicesPage() {
                           )}
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          10% deposit at booking
+                          {service.deposit_pct > 0
+                            ? `${service.deposit_pct}% deposit at booking`
+                            : "No deposit required"}
                         </p>
                       </div>
                       <Button
@@ -158,37 +161,44 @@ export default async function ServicesPage() {
             </div>
           ))}
 
-          {/* Add-on */}
-          {addon && (
+          {/* Add-ons */}
+          {addons.length > 0 && (
             <div id="addons">
               <h2 className="font-heading text-2xl sm:text-3xl font-bold mb-8 pb-4 border-b border-border">
                 Nourishing Add-On Treatments
               </h2>
-              <div className="p-6 bg-tiffany-light/30 border border-tiffany/30 rounded-2xl">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex-1">
-                    <span className="inline-block text-xs font-semibold bg-tiffany/20 text-tiffany-dark px-3 py-1 rounded-full mb-3">
-                      Add-on · Not Independently Bookable
-                    </span>
-                    <h3 className="font-heading font-semibold text-lg mb-1">
-                      {addon.name}
-                    </h3>
-                    <p className="text-muted-foreground text-sm">
-                      {addon.description}
-                    </p>
-                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground mt-2">
-                      <Clock className="w-3.5 h-3.5" />+{addon.duration_min} min
-                    </span>
+              <div className="space-y-4">
+                {addons.map((addon) => (
+                  <div
+                    key={addon.name}
+                    className="p-6 bg-tiffany-light/30 border border-tiffany/30 rounded-2xl"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex-1">
+                        <span className="inline-block text-xs font-semibold bg-tiffany/20 text-tiffany-dark px-3 py-1 rounded-full mb-3">
+                          Add-on · Not Independently Bookable
+                        </span>
+                        <h3 className="font-heading font-semibold text-lg mb-1">
+                          {addon.name}
+                        </h3>
+                        <p className="text-muted-foreground text-sm">
+                          {addon.description}
+                        </p>
+                        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground mt-2">
+                          <Clock className="w-3.5 h-3.5" />+{addon.duration_min} min
+                        </span>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="font-heading font-bold text-xl">
+                          +${addon.price_base}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          added to any hair service
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="shrink-0 text-right">
-                    <p className="font-heading font-bold text-xl">
-                      +${addon.price_base}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      added to any hair service
-                    </p>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           )}

@@ -29,9 +29,11 @@ function formatDuration(min: number) {
 export function StepService({ services, data, onNext }: Props) {
   const searchParams = useSearchParams();
   const [selectedId, setSelectedId] = useState<string>(data.serviceId ?? "");
-  const [withAddon, setWithAddon] = useState(data.addonIds?.length ? true : false);
+  const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>(
+    data.addonIds ?? []
+  );
 
-  const addon = services.find((s) => s.is_addon);
+  const addons = services.filter((s) => s.is_addon);
   const bookableServices = services.filter((s) => !s.is_addon);
 
   // Pre-select by name from URL
@@ -49,9 +51,21 @@ export function StepService({ services, data, onNext }: Props) {
     ? HAIR_CATEGORIES.includes(selectedService.category)
     : false;
 
+  // Add-ons ride along with hair services only, so a switch away from a hair
+  // service must not carry a stale add-on into the price or duration.
+  const chosenAddons = isHairService
+    ? addons.filter((a) => selectedAddonIds.includes(a.id))
+    : [];
+
+  function toggleAddon(id: string, checked: boolean) {
+    setSelectedAddonIds((ids) =>
+      checked ? [...new Set([...ids, id])] : ids.filter((x) => x !== id)
+    );
+  }
+
   function handleNext() {
     if (!selectedService) return;
-    const addonList = withAddon && isHairService && addon ? [addon] : [];
+    const addonList = chosenAddons;
     onNext({
       serviceId: selectedService.id,
       service: selectedService,
@@ -140,26 +154,36 @@ export function StepService({ services, data, onNext }: Props) {
           );
         })}
 
-        {/* Add-on */}
-        {isHairService && addon && (
-          <div className="p-4 rounded-xl bg-tiffany-light/30 border border-tiffany/30">
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="addon"
-                checked={withAddon}
-                onCheckedChange={(v) => setWithAddon(!!v)}
-                className="mt-0.5"
-              />
-              <Label htmlFor="addon" className="cursor-pointer flex-1">
-                <div className="flex justify-between">
-                  <span className="font-semibold text-sm">{addon.name}</span>
-                  <span className="font-bold text-sm">+${addon.price_base}</span>
+        {/* Add-ons */}
+        {isHairService && addons.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+              Add to your service
+            </h3>
+            {addons.map((addon) => (
+              <div
+                key={addon.id}
+                className="p-4 rounded-xl bg-tiffany-light/30 border border-tiffany/30"
+              >
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    id={`addon-${addon.id}`}
+                    checked={selectedAddonIds.includes(addon.id)}
+                    onCheckedChange={(v) => toggleAddon(addon.id, !!v)}
+                    className="mt-0.5"
+                  />
+                  <Label htmlFor={`addon-${addon.id}`} className="cursor-pointer flex-1">
+                    <div className="flex justify-between">
+                      <span className="font-semibold text-sm">{addon.name}</span>
+                      <span className="font-bold text-sm">+${addon.price_base}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {addon.description} (+{addon.duration_min} min)
+                    </p>
+                  </Label>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {addon.description} (+{addon.duration_min} min)
-                </p>
-              </Label>
-            </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -173,18 +197,21 @@ export function StepService({ services, data, onNext }: Props) {
               {selectedService.price_is_starting && "+"}
             </span>
           </div>
-          {withAddon && isHairService && addon && (
-            <div className="flex justify-between items-center text-sm text-muted-foreground">
+          {chosenAddons.map((addon) => (
+            <div
+              key={addon.id}
+              className="flex justify-between items-center text-sm text-muted-foreground"
+            >
               <span>{addon.name}</span>
               <span>+${addon.price_base}</span>
             </div>
-          )}
+          ))}
           <div className="flex justify-between items-center text-xs text-muted-foreground mt-2 pt-2 border-t border-border">
             <span>Total time</span>
             <span>
               {formatDuration(
                 selectedService.duration_min +
-                  (withAddon && isHairService && addon ? addon.duration_min : 0)
+                  chosenAddons.reduce((sum, a) => sum + a.duration_min, 0)
               )}
             </span>
           </div>

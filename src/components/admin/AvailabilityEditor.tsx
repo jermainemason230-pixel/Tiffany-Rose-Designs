@@ -8,6 +8,11 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
+import {
+  addCalendarDays,
+  formatCalendarDate,
+  studioDateString,
+} from "@/lib/timezone";
 import type { AvailabilityTemplate, AvailabilityOverride } from "@/lib/types";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -15,12 +20,22 @@ const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frid
 interface Props {
   initialTemplate: AvailabilityTemplate[];
   initialOverrides: AvailabilityOverride[];
+  initialBookingWindowDays: number;
+  initialMinNoticeHours: number;
 }
 
-export function AvailabilityEditor({ initialTemplate, initialOverrides }: Props) {
+export function AvailabilityEditor({
+  initialTemplate,
+  initialOverrides,
+  initialBookingWindowDays,
+  initialMinNoticeHours,
+}: Props) {
   const [template, setTemplate] = useState(initialTemplate);
   const [overrides, setOverrides] = useState(initialOverrides);
   const [saving, setSaving] = useState(false);
+  const [windowDays, setWindowDays] = useState(String(initialBookingWindowDays));
+  const [noticeHours, setNoticeHours] = useState(String(initialMinNoticeHours));
+  const [savingWindow, setSavingWindow] = useState(false);
   const [newOverride, setNewOverride] = useState({
     date: format(addDays(new Date(), 1), "yyyy-MM-dd"),
     is_open: false,
@@ -43,6 +58,31 @@ export function AvailabilityEditor({ initialTemplate, initialOverrides }: Props)
       toast.error("Failed to save");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveSetting(key: string, value: string) {
+    const res = await fetch("/api/admin/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key, value }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error);
+  }
+
+  async function saveBookingWindow() {
+    setSavingWindow(true);
+    try {
+      await saveSetting("booking_window_days", windowDays);
+      await saveSetting("min_notice_hours", noticeHours);
+      toast.success(`Clients can now book up to ${windowDays} days ahead`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error && err.message ? err.message : "Failed to save"
+      );
+    } finally {
+      setSavingWindow(false);
     }
   }
 
@@ -81,8 +121,71 @@ export function AvailabilityEditor({ initialTemplate, initialOverrides }: Props)
     );
   }
 
+  // getAvailableDates offers today through today + windowDays, so the preview
+  // has to count the same way.
+  const parsedWindow = Number(windowDays);
+  const lastBookableDate =
+    Number.isFinite(parsedWindow) && parsedWindow >= 1 && parsedWindow <= 120
+      ? addCalendarDays(studioDateString(), Math.round(parsedWindow))
+      : null;
+
   return (
     <div className="space-y-8">
+      {/* Booking window */}
+      <div className="bg-white rounded-2xl border border-border p-6">
+        <h2 className="font-heading font-semibold text-xl mb-2">Booking Window</h2>
+        <p className="text-muted-foreground text-sm mb-6">
+          How far ahead clients can reserve, and how much warning you need before an
+          appointment.
+        </p>
+
+        <div className="flex flex-wrap items-end gap-4">
+          <div>
+            <Label className="text-xs">Book up to (days ahead)</Label>
+            <Input
+              type="number"
+              min={1}
+              max={120}
+              value={windowDays}
+              onChange={(e) => setWindowDays(e.target.value)}
+              className="mt-1 w-32 text-sm"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Minimum notice (hours)</Label>
+            <Input
+              type="number"
+              min={0}
+              max={336}
+              value={noticeHours}
+              onChange={(e) => setNoticeHours(e.target.value)}
+              className="mt-1 w-32 text-sm"
+            />
+          </div>
+          <Button
+            onClick={saveBookingWindow}
+            disabled={savingWindow}
+            className="bg-tiffany hover:bg-tiffany-dark text-foreground font-semibold rounded-full px-6"
+          >
+            {savingWindow ? "Saving…" : "Save Booking Window"}
+          </Button>
+        </div>
+
+        {lastBookableDate && (
+          <p className="text-muted-foreground text-sm mt-4">
+            Clients can currently book through{" "}
+            <strong className="text-foreground">
+              {formatCalendarDate(lastBookableDate, {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+            </strong>
+            . Only days you&apos;re open below will actually show up.
+          </p>
+        )}
+      </div>
+
       {/* Weekly template */}
       <div className="bg-white rounded-2xl border border-border p-6">
         <h2 className="font-heading font-semibold text-xl mb-6">Weekly Schedule</h2>

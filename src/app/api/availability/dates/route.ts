@@ -22,7 +22,7 @@ export async function GET() {
     const settings = Object.fromEntries(
       (settingsRes.data ?? []).map((s) => [s.key, Number(s.value)])
     );
-    const bookingWindowDays = settings.booking_window_days ?? 7;
+    const bookingWindowDays = settings.booking_window_days ?? 21;
     const minNoticeHours = settings.min_notice_hours ?? 24;
 
     const dates = getAvailableDates(

@@ -2,7 +2,13 @@
 
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { formatCalendarDate, studioTimeZoneAbbrev } from "@/lib/timezone";
+import {
+  addCalendarDays,
+  calendarDayOfWeek,
+  formatCalendarDate,
+  studioDateString,
+  studioTimeZoneAbbrev,
+} from "@/lib/timezone";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, ChevronLeft, Loader2 } from "lucide-react";
 import type { TimeSlot } from "@/lib/types";
@@ -12,6 +18,39 @@ interface Props {
   data: Partial<BookingData>;
   onNext: (updates: Partial<BookingData>) => void;
   onBack: () => void;
+}
+
+/** Sunday that starts the calendar week a given date falls in. */
+function weekStart(date: string) {
+  return addCalendarDays(date, -calendarDayOfWeek(date));
+}
+
+/**
+ * The booking window runs several weeks out, so the dates are chunked into
+ * weeks rather than shown as one long wall of buttons.
+ */
+function groupByWeek(dates: string[]) {
+  const today = studioDateString();
+  const thisWeek = weekStart(today);
+  const nextWeek = addCalendarDays(thisWeek, 7);
+
+  const groups: { key: string; label: string; dates: string[] }[] = [];
+  for (const date of dates) {
+    const key = weekStart(date);
+    let group = groups.find((g) => g.key === key);
+    if (!group) {
+      const label =
+        key === thisWeek
+          ? "This Week"
+          : key === nextWeek
+          ? "Next Week"
+          : `Week of ${formatCalendarDate(key, { month: "long", day: "numeric" })}`;
+      group = { key, label, dates: [] };
+      groups.push(group);
+    }
+    group.dates.push(date);
+  }
+  return groups;
 }
 
 export function StepDateTime({ data, onNext, onBack }: Props) {
@@ -105,28 +144,37 @@ export function StepDateTime({ data, onNext, onBack }: Props) {
             No available dates found. Please check back later or contact us directly.
           </p>
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-            {availableDates.map((d) => (
-              <button
-                key={d}
-                onClick={() => setSelectedDate(d)}
-                className={cn(
-                  "p-2 rounded-xl border text-center transition-all",
-                  selectedDate === d
-                    ? "border-tiffany bg-tiffany/10 shadow-sm"
-                    : "border-border hover:border-tiffany/50"
-                )}
-              >
-                <p className="text-xs text-muted-foreground">
-                  {formatCalendarDate(d, { weekday: "short" })}
+          <div className="space-y-5">
+            {groupByWeek(availableDates).map((week) => (
+              <div key={week.key}>
+                <p className="text-xs font-medium text-muted-foreground mb-2">
+                  {week.label}
                 </p>
-                <p className="font-bold text-base leading-none mt-0.5">
-                  {formatCalendarDate(d, { day: "numeric" })}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {formatCalendarDate(d, { month: "short" })}
-                </p>
-              </button>
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {week.dates.map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => setSelectedDate(d)}
+                      className={cn(
+                        "p-2 rounded-xl border text-center transition-all",
+                        selectedDate === d
+                          ? "border-tiffany bg-tiffany/10 shadow-sm"
+                          : "border-border hover:border-tiffany/50"
+                      )}
+                    >
+                      <p className="text-xs text-muted-foreground">
+                        {formatCalendarDate(d, { weekday: "short" })}
+                      </p>
+                      <p className="font-bold text-base leading-none mt-0.5">
+                        {formatCalendarDate(d, { day: "numeric" })}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatCalendarDate(d, { month: "short" })}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         )}

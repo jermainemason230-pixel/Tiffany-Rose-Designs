@@ -1,3 +1,5 @@
+import { SERVICE_CATEGORIES, type ServiceCategory } from "./types";
+
 // Static seed data for services — also used to populate Supabase
 export const SERVICES = [
   // --- Haircuts ---
@@ -216,7 +218,7 @@ export const SERVICES = [
   },
 ] as const;
 
-export const CATEGORY_LABELS: Record<string, string> = {
+export const CATEGORY_LABELS: Record<ServiceCategory, string> = {
   haircuts: "Haircuts",
   color: "Master Color Services",
   styling: "Special Occasion Formal Hair",
@@ -224,4 +226,4 @@ export const CATEGORY_LABELS: Record<string, string> = {
   makeup: "Professional Makeup & Photo Packages",
 };
 
-export const CATEGORY_ORDER = ["haircuts", "color", "styling", "waxing", "makeup"];
+export const CATEGORY_ORDER: ServiceCategory[] = [...SERVICE_CATEGORIES];

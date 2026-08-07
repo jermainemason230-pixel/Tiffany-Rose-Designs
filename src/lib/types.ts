@@ -1,10 +1,16 @@
 // Database types
-export type ServiceCategory =
-  | "haircuts"
-  | "color"
-  | "styling"
-  | "waxing"
-  | "makeup";
+
+// Mirrors the `services.category` check constraint — the admin service form
+// and the API validator both read from this list.
+export const SERVICE_CATEGORIES = [
+  "haircuts",
+  "color",
+  "styling",
+  "waxing",
+  "makeup",
+] as const;
+
+export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 
 export interface Service {
   id: string;

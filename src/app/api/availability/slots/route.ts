@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
       existingBookings: (bookingsRes.data ?? []) as any[],
       bufferMin: settings.buffer_min ?? 60,
       minNoticeHours: settings.min_notice_hours ?? 24,
-      bookingWindowDays: settings.booking_window_days ?? 7,
+      bookingWindowDays: settings.booking_window_days ?? 21,
     });
 
     return NextResponse.json({ slots });
